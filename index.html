@@ -31,9 +31,53 @@
 </div>
 <script>
 var PAYLOAD_A = {"v":2,"iter":250000,"salt":"w1/eWYmJhctgb9MmDvIZtQ==","iv":"XenOr0gKHFPvK+Cb","parts":["memo-part-01.txt","memo-part-02.txt","memo-part-10.txt","memo-part-11.txt","memo-part-12.txt","memo-part-13.txt","memo-part-14.txt","memo-part-15.txt","memo-part-16.txt","memo-part-17.txt","memo-part-18.txt","memo-part-19.txt","memo-part-20.txt","memo-part-21.txt","memo-part-22.txt","memo-part-23.txt","memo-part-24.txt","memo-part-37.txt"]};
-var PAYLOAD_B = {"v":2,"iter":250000,"salt":"V4XiLY83HNZoKCASSLoGkw==","iv":"6HpjDj7lEqQGEijd","parts":["memo-part-03.txt","memo-part-04.txt","memo-part-05.txt","memo-part-06.txt","memo-part-07.txt","memo-part-08.txt","memo-part-25.txt","memo-part-26.txt","memo-part-27.txt","memo-part-28.txt","memo-part-29.txt","memo-part-30.txt","memo-part-31.txt","memo-part-32.txt","memo-part-33.txt","memo-part-34.txt","memo-part-35.txt","memo-part-36.txt","memo-part-38.txt"]};
-var PAYLOAD_C = {"v":2,"iter":250000,"salt":"wabgqMui0Hc+SqAI1TlfAw==","iv":"iku1d7vi0NpbpZMH","parts":["memo-part-09.txt"]};
+var PAYLOAD_B = {"v":2,"iter":250000,"salt":"15fKpA4GM5oDFJlT4/V9zg==","iv":"vTMM1Hw7hrh4Ehii","parts":["memo-part-03.txt","memo-part-04.txt","memo-part-05.txt","memo-part-06.txt","memo-part-07.txt","memo-part-08.txt","memo-part-25.txt","memo-part-26.txt","memo-part-27.txt","memo-part-28.txt","memo-part-29.txt","memo-part-30.txt","memo-part-31.txt","memo-part-32.txt","memo-part-33.txt","memo-part-34.txt","memo-part-35.txt","memo-part-36.txt","memo-part-38.txt"]};
+var PAYLOAD_C = {"v":2,"iter":250000,"salt":"vx2PJDsdFEHmLB6QFc0qIQ==","iv":"tf/5rcmClLUk2G3U","parts":["memo-part-09.txt"]};
 function b64(s) { var bin = atob(s); var out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+function md5hex(bytes) {
+  var S = [7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+           5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+           4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+           6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21];
+  var K = [];
+  for (var i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) | 0;
+  var len = bytes.length;
+  var total = (((len + 8) >> 6) + 1) << 6;
+  var buf = new Uint8Array(total);
+  buf.set(bytes);
+  buf[len] = 0x80;
+  var dv = new DataView(buf.buffer);
+  dv.setUint32(total - 8, (len * 8) >>> 0, true);
+  dv.setUint32(total - 4, Math.floor(len / 536870912) >>> 0, true);
+  var a0 = 0x67452301 | 0, b0 = 0xefcdab89 | 0, c0 = 0x98badcfe | 0, d0 = 0x10325476 | 0;
+  var M = new Int32Array(16);
+  for (var off = 0; off < total; off += 64) {
+    for (var j = 0; j < 16; j++) M[j] = dv.getInt32(off + j * 4, true);
+    var A = a0, B = b0, C = c0, D = d0;
+    for (var k = 0; k < 64; k++) {
+      var F, g;
+      if (k < 16) { F = (B & C) | (~B & D); g = k; }
+      else if (k < 32) { F = (D & B) | (~D & C); g = (5 * k + 1) % 16; }
+      else if (k < 48) { F = B ^ C ^ D; g = (3 * k + 5) % 16; }
+      else { F = C ^ (B | ~D); g = (7 * k) % 16; }
+      var tmp = D; D = C; C = B;
+      var x = (A + F + K[k] + M[g]) | 0;
+      var s = S[k];
+      B = (B + ((x << s) | (x >>> (32 - s)))) | 0;
+      A = tmp;
+    }
+    a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+  }
+  var words = [a0, b0, c0, d0];
+  var out = '';
+  for (var w = 0; w < 4; w++) {
+    for (var b = 0; b < 4; b++) {
+      var byte = (words[w] >>> (b * 8)) & 0xff;
+      out += (byte < 16 ? '0' : '') + byte.toString(16);
+    }
+  }
+  return out;
+}
 async function fetchPayload(P) {
   var chunks = [];
   for (var i = 0; i < P.parts.length; i++) {
@@ -70,6 +114,28 @@ document.getElementById('gateForm').addEventListener('submit', function (e) {
       var htmlC = await decryptPayload(pw, fullC);
       window.__PA = htmlA;
       window.__PB = htmlB;
+      window.__PC = htmlC;
+      window.__PW = pw;
+      // Record which builds this session unlocked with, so the hub can
+      // later spot a newer package without a page reload. Prefer the
+      // package's version file; on packages that do not have one yet,
+      // fingerprint the decrypted payloads directly (real MD5, same
+      // values the version file carries).
+      try {
+        var stamps = null;
+        try {
+          var vr = await fetch('memo-version.txt');
+          if (vr.ok) {
+            var vj = await vr.json();
+            if (vj && vj.a && vj.b && vj.c) stamps = { a: vj.a, b: vj.b, c: vj.c };
+          }
+        } catch (e) {}
+        if (!stamps) {
+          var te = new TextEncoder();
+          stamps = { a: md5hex(te.encode(htmlA)), b: md5hex(te.encode(htmlB)), c: md5hex(te.encode(htmlC)) };
+        }
+        try { localStorage.setItem('neonds-build-stamps', JSON.stringify(stamps)); } catch (e) {}
+      } catch (e) {}
       document.open();
       document.write(htmlC);
       document.close();
