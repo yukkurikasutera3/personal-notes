@@ -78,10 +78,10 @@ function md5hex(bytes) {
   }
   return out;
 }
-async function fetchPayload(P) {
+async function fetchPayload(P, fresh) {
   var chunks = [];
   for (var i = 0; i < P.parts.length; i++) {
-    var r = await fetch(P.parts[i]);
+    var r = await fetch(P.parts[i], fresh ? { cache: 'no-store' } : undefined);
     if (!r.ok) throw new Error('load failed');
     chunks.push((await r.text()).replace(/\s+/g, ''));
   }
@@ -96,6 +96,55 @@ async function decryptPayload(pw, P) {
   var pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(P.iv) }, key, b64(P.data));
   return new TextDecoder().decode(pt);
 }
+async function tryUnlock(pw, descs, fresh) {
+  var fullA = await fetchPayload(descs[0], fresh);
+  var fullB = await fetchPayload(descs[1], fresh);
+  var fullC = await fetchPayload(descs[2], fresh);
+  var htmlA = await decryptPayload(pw, fullA);
+  var htmlB = await decryptPayload(pw, fullB);
+  var htmlC = await decryptPayload(pw, fullC);
+  return [htmlA, htmlB, htmlC];
+}
+function descKey(P) { return P.salt + '|' + P.iv + '|' + P.parts.join(','); }
+async function fetchFreshDescriptors() {
+  var url = location.href.split('#')[0];
+  url += (url.indexOf('?') >= 0 ? '&' : '?') + 'gatecb=' + Date.now();
+  var r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) return null;
+  var text = await r.text();
+  var names = ['PAYLOAD_A', 'PAYLOAD_B', 'PAYLOAD_C'];
+  var out = [];
+  for (var i = 0; i < names.length; i++) {
+    var m = text.match(new RegExp('var ' + names[i] + ' = ([{][^;]+[}]);'));
+    if (!m) return null;
+    out.push(JSON.parse(m[1]));
+  }
+  return out;
+}
+async function unlockWithRetry(pw) {
+  try {
+    return await tryUnlock(pw, [PAYLOAD_A, PAYLOAD_B, PAYLOAD_C], false);
+  } catch (err) {
+    // The PAYLOAD descriptors baked into this page are a snapshot from
+    // when the page was loaded. If the package was republished while
+    // this tab stayed open, the served parts no longer match them and
+    // decryption fails for ANY passcode — indistinguishable from a
+    // wrong passcode, and no retry in this tab could ever succeed.
+    // Refresh the descriptors from the served gate page and retry once
+    // before blaming the passcode.
+    var fresh = null;
+    try { fresh = await fetchFreshDescriptors(); } catch (e) {}
+    if (fresh && (descKey(fresh[0]) !== descKey(PAYLOAD_A) ||
+                  descKey(fresh[1]) !== descKey(PAYLOAD_B) ||
+                  descKey(fresh[2]) !== descKey(PAYLOAD_C))) {
+      PAYLOAD_A = fresh[0];
+      PAYLOAD_B = fresh[1];
+      PAYLOAD_C = fresh[2];
+      return await tryUnlock(pw, fresh, true);
+    }
+    throw err;
+  }
+}
 document.getElementById('gateForm').addEventListener('submit', function (e) {
   e.preventDefault();
   var pw = document.getElementById('pw').value;
@@ -106,12 +155,10 @@ document.getElementById('gateForm').addEventListener('submit', function (e) {
   btn.textContent = '開いています…';
   (async function () {
     try {
-      var fullA = await fetchPayload(PAYLOAD_A);
-      var fullB = await fetchPayload(PAYLOAD_B);
-      var fullC = await fetchPayload(PAYLOAD_C);
-      var htmlA = await decryptPayload(pw, fullA);
-      var htmlB = await decryptPayload(pw, fullB);
-      var htmlC = await decryptPayload(pw, fullC);
+      var htmls = await unlockWithRetry(pw);
+      var htmlA = htmls[0];
+      var htmlB = htmls[1];
+      var htmlC = htmls[2];
       window.__PA = htmlA;
       window.__PB = htmlB;
       window.__PC = htmlC;
