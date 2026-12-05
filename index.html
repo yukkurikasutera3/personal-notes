@@ -54,8 +54,8 @@
 
 </script>
 <script>
-var PAYLOAD_A = {"v":2,"iter":250000,"salt":"kv7B0Xqsac06WbxBK+S81g==","iv":"BEjD7Exq/7FR7SUF","parts":["memo-part-01.txt","memo-part-02.txt","memo-part-10.txt","memo-part-11.txt","memo-part-12.txt","memo-part-13.txt","memo-part-14.txt","memo-part-15.txt","memo-part-16.txt","memo-part-17.txt","memo-part-18.txt","memo-part-19.txt","memo-part-20.txt","memo-part-21.txt","memo-part-22.txt","memo-part-23.txt","memo-part-24.txt","memo-part-37.txt","memo-part-43.txt"]};
-var PAYLOAD_B = {"v":2,"iter":250000,"salt":"P7WFQN68fYhHpyXjlzuS/w==","iv":"cRKQZfdUPZc05tlv","parts":["memo-part-03.txt","memo-part-04.txt","memo-part-05.txt","memo-part-06.txt","memo-part-07.txt","memo-part-08.txt","memo-part-25.txt","memo-part-26.txt","memo-part-27.txt","memo-part-28.txt","memo-part-29.txt","memo-part-30.txt","memo-part-31.txt","memo-part-32.txt","memo-part-33.txt","memo-part-34.txt","memo-part-35.txt","memo-part-36.txt","memo-part-38.txt","memo-part-39.txt","memo-part-40.txt","memo-part-41.txt","memo-part-42.txt","memo-part-44.txt"]};
+var PAYLOAD_A = {"v":2,"iter":250000,"salt":"I3jHIP1o8+AkxJA0y0sbvA==","iv":"36zw0LVOYRN8Niwf","parts":["memo-part-01.txt","memo-part-02.txt","memo-part-10.txt","memo-part-11.txt","memo-part-12.txt","memo-part-13.txt","memo-part-14.txt","memo-part-15.txt","memo-part-16.txt","memo-part-17.txt","memo-part-18.txt","memo-part-19.txt","memo-part-20.txt","memo-part-21.txt","memo-part-22.txt","memo-part-23.txt","memo-part-24.txt","memo-part-37.txt","memo-part-43.txt"]};
+var PAYLOAD_B = {"v":2,"iter":250000,"salt":"UwPKFy+GGgKEAPXj2cVbEw==","iv":"Mxv2eQhKj7TUoZAW","parts":["memo-part-03.txt","memo-part-04.txt","memo-part-05.txt","memo-part-06.txt","memo-part-07.txt","memo-part-08.txt","memo-part-25.txt","memo-part-26.txt","memo-part-27.txt","memo-part-28.txt","memo-part-29.txt","memo-part-30.txt","memo-part-31.txt","memo-part-32.txt","memo-part-33.txt","memo-part-34.txt","memo-part-35.txt","memo-part-36.txt","memo-part-38.txt","memo-part-39.txt","memo-part-40.txt","memo-part-41.txt","memo-part-42.txt","memo-part-44.txt"]};
 var PAYLOAD_C = {"v":2,"iter":250000,"salt":"62MqlmMqNXYYgYRQLSF+JQ==","iv":"QxXTIG5jOkkt3w3q","parts":["memo-part-09.txt"]};
 var PAYLOAD_D = {"v":2,"iter":250000,"salt":"216C/JxAANEl9i3BvTiMKw==","iv":"HqtXjEo/e4rRQ4A6","parts":["memo-part-45.txt","memo-part-46.txt","memo-part-47.txt","memo-part-48.txt"]};
 var DIR_PASS_HASH = '3a236019620ff940e4e677d9cb29e3a61547b49c7b46eec38a366438db1beda9';
@@ -266,6 +266,11 @@ var DIR_PEER_OPTS = {
   host: '0.peerjs.com', port: 443, path: '/', secure: true, debug: 0,
   config: {
     iceServers: [
+      { urls: 'stun:stun.relay.metered.ca:80' },
+      { urls: 'turn:global.relay.metered.ca:80', username: '9a07b4efb45e58ac9e9fb70f', credential: 'CURPn7PyxGJhouzY' },
+      { urls: 'turn:global.relay.metered.ca:80?transport=tcp', username: '9a07b4efb45e58ac9e9fb70f', credential: 'CURPn7PyxGJhouzY' },
+      { urls: 'turn:global.relay.metered.ca:443', username: '9a07b4efb45e58ac9e9fb70f', credential: 'CURPn7PyxGJhouzY' },
+      { urls: 'turns:global.relay.metered.ca:443?transport=tcp', username: '9a07b4efb45e58ac9e9fb70f', credential: 'CURPn7PyxGJhouzY' },
       { urls: 'stun:stun.l.google.com:19302' },
       { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
       { urls: 'turns:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' }
